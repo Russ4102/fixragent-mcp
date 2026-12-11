@@ -11,7 +11,7 @@ The server runs at **`https://fixragent.com/mcp`** (streamable HTTP). It has thr
 | tool | what it does | key needed? |
 |---|---|---|
 | `try_sample` | returns a stored assessment of a sample photo from fixRAgent's test set, labelled SAMPLE | no; spends nothing |
-| `assess_property_photo` | reads one photo (`image_base64` with `mime_type`, or `image`: a file reference with an https `download_url` and a `file_id`) and returns the fixed triage | no key: up to 3 real reads per connection in a rolling 24 hours, shared across keyless callers up to a daily ceiling; past that it returns the SAMPLE. With a free key: 60 a day |
+| `assess_property_photo` | reads one photo (`image_base64` with `mime_type`, or `image`: a file reference with an https `download_url` and a `file_id`) and returns the fixed triage | no key: up to 3 real reads per connection in a rolling 24 hours, shared across keyless callers up to a daily ceiling; past that it returns the SAMPLE. With a free key: 10 a day, 30 in all |
 | `get_triage_profile` | reads a saved assessment back by its `diagnosis_id` | no (since 9 Oct 2026); calls no model and spends no daily allowance |
 
 A free key is issued at [fixragent.com/docs#key](https://fixragent.com/docs#key). Send it as the `x-triage-key` header, an `Authorization: Bearer` header, or `?k=` on the server URL. A call with no key of its own (keyless `assess_property_photo`, and every `get_triage_profile` read) also counts against 20 requests an hour per address; an issued key is judged by the key (its own per-minute burst and daily limit), and `try_sample` has its own per-address counter.
@@ -257,7 +257,7 @@ The agent can then say what the card would say: WHENEVER — healthy, cosmetic, 
 These are the guards of `/api/triage` (the older tool), in the order they are checked. The three remote tools have the limits described at the top of this README. When one stops you, the tool says which, in a sentence, with the seconds to wait taken from the `Retry-After` header.
 
 - 20 requests an hour from one address.
-- 60 requests a day on the shared demo key.
+- A key's own allowance: a free key from https://fixragent.com/docs#key reads 10 a day (reset 00:00 UTC) and 30 in all; the shared demo key, 60 a day.
 - A ceiling of twenty dollars a day on what the demo can spend on our side, counted per warm server. Past it the API answers 503 and spends nothing; the budget resets at 00:00 UTC.
 - Photos: at least 1 KB and at most 3 MB decoded. The photo travels base64 inside a JSON body and the platform caps the body at 4.5 MB, so 3 MB of photo is the ceiling.
 - A fast triage runs three reads; give it up to 60 seconds.
@@ -273,7 +273,7 @@ Each failure has its own sentence.
 | the key holds a line break, a tab or a non-ASCII character | "The key in FIXRAGENT_API_KEY holds a character a request header cannot carry…" — nothing was sent |
 | the API refused the key (401) | "fixragent.com refused the key (401 demo_key_required). Check the value in FIXRAGENT_API_KEY…" and the API's own sentence |
 | too many from this address (429) | "Too many requests from this address (429)… Try again in N seconds" |
-| the key's day is used up (429) | "This demo key has used its 60 requests for today (429). The count resets at 00:00 UTC. Try again in N seconds" |
+| the key's allowance is used up (429) | "This key has used up its requests (429). The count resets at 00:00 UTC. Try again in N seconds", then the API's own sentence with the key's real limit ("This key has used its 10 requests for today." for a free key; "This key has used its 30 free requests in all." with no wait once a free key's total is spent) |
 | `image_path` given but `FIXRAGENT_IMAGE_DIR` is not set | "image_path is switched off on this server, so no file was read and nothing was sent…" |
 | `image_path` outside the folder, or a symlink leading out of it | "image_path must name a file inside the folder in FIXRAGENT_IMAGE_DIR…" — nothing was read or sent |
 | the bytes are not an image (by their first bytes) | "That is not a photo: its first bytes are not a JPEG, PNG, WebP, GIF or HEIC image. Nothing was sent." |
