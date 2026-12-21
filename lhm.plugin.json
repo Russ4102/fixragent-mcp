@@ -19,7 +19,7 @@
     {
       "name": "try_sample",
       "title": "Try a sample assessment (no key needed)",
-      "description": "Returns a stored fixRAgent assessment of a sample photo from fixRAgent's test set (an HVAC air handler and furnace), labelled SAMPLE, plus how to get a free key. Needs no key and no input, reads no photo and spends nothing. The result is a sample, not an assessment of anyone's own photo.",
+      "description": "Returns a stored fixRAgent assessment of a sample photo (a leaking gas water heater), labelled SAMPLE, with the photo and how to try your own. Needs no key and no input, reads no photo and spends nothing. The result is a sample, not an assessment of anyone's own photo.",
       "inputSchema": {
         "type": "object",
         "properties": {},
