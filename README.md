@@ -11,10 +11,10 @@ The server runs at **`https://fixragent.com/mcp`** (streamable HTTP). It has thr
 | tool | what it does | key needed? |
 |---|---|---|
 | `try_sample` | returns a stored assessment of a sample photo from fixRAgent's test set, labelled SAMPLE | no; spends nothing |
-| `assess_property_photo` | reads one photo (`image_base64` with `mime_type`, or `image`: a file reference with an https `download_url` and a `file_id`) and returns the fixed triage | no key: up to 3 real reads per connection in a rolling 24 hours, shared across keyless callers up to a daily ceiling; past that it returns the SAMPLE. With a free key: 60 a day |
+| `assess_property_photo` | reads one photo (`image_base64` with `mime_type`, or `image`: a file reference with an https `download_url` and a `file_id`) and returns the fixed triage | no key: up to 3 real reads per connection in a rolling 24 hours, shared across keyless callers up to a daily ceiling; past that it returns the SAMPLE. A free key gives you more reads: see [the docs](https://fixragent.com/docs#key) |
 | `get_triage_profile` | reads a saved assessment back by its `diagnosis_id` | no (since 9 Oct 2026); calls no model and spends no daily allowance |
 
-A free key is issued at [fixragent.com/docs#key](https://fixragent.com/docs#key). Send it as the `x-triage-key` header, an `Authorization: Bearer` header, or `?k=` on the server URL. A call with no key of its own (keyless `assess_property_photo`, and every `get_triage_profile` read) also counts against 20 requests an hour per address; an issued key is judged by the key (its own per-minute burst and daily limit), and `try_sample` has its own per-address counter.
+A free key is issued at [fixragent.com/docs#key](https://fixragent.com/docs#key). Send it as the `x-triage-key` header or an `Authorization: Bearer` header. A key on the end of the server URL (`?k=`) is not read. A call with no key of its own (keyless `assess_property_photo`, and every `get_triage_profile` read) also counts against 20 requests an hour per address; an issued key is judged by the key (its own per-minute burst and daily limit), and `try_sample` has its own per-address counter.
 
 **Claude Code**
 
@@ -47,7 +47,7 @@ Anything happening right now that needs emergency services (fire, a gas smell, s
 `server.js` is a one-file stdio server that lists **the same three tools** as the remote server (`try_sample`, `assess_property_photo`, `get_triage_profile`) and forwards each call to `https://fixragent.com/mcp`. Use it if your client or directory runs local servers only (Glama builds and inspects this one); otherwise the remote server above needs nothing installed.
 
 - One file, `server.js`. No runtime dependencies. Node 20 or newer. Version 0.2.0.
-- `tools/list` answers offline and with no key: the three definitions (name, title, description, input and output schemas, annotations) are a static copy of the remote's `tools/list`, read 14 Oct 2026. The test compares the copy with the live server and fails when they drift.
+- `tools/list` answers offline and with no key: the three definitions (name, title, description, input and output schemas, annotations) are a static copy of the remote's `tools/list`, updated 21 Dec 2026. The test compares the copy with the live server and fails when they drift.
 - `tools/call` for the three tools is a JSON-RPC `tools/call` POSTed to `https://fixragent.com/mcp`; the remote's result (or its JSON-RPC error) comes back unchanged. A JSON reply and an SSE reply are both read.
 - The key is optional. If `FIXRAGENT_API_KEY` is set, it is sent as the `x-triage-key` header; it is never written to a file, stdout or stderr. With no key the call is made anyway and the remote decides: `try_sample` and `get_triage_profile` need none, and keyless `assess_property_photo` has the allowance described above, then returns the SAMPLE.
 - Speaks MCP over stdio in both eras: the `initialize` handshake every shipping client uses today (2025-11-25 back to 2024-11-05) and the per-request `_meta` form of the 2026-07-28 revision (`server/discover`, `resultType`).

@@ -338,7 +338,7 @@ async function triagePhoto(args) {
 function toolError(msg) { return { content: [{ type: 'text', text: msg }], isError: true }; }
 
 // ── the three tools of https://fixragent.com/mcp ──────────────────────────────
-// A static copy of the remote's tools/list (read 17 Oct 2026 after fixr #831, remote serverInfo version 1.0.1): name, title,
+// A static copy of the remote's tools/list (17 Oct 2026 after fixr #831; updated 21 Dec 2026 with fixr #1724, remote serverInfo version 1.0.1): name, title,
 // description, inputSchema, outputSchema and annotations, verbatim. The remote's _meta (its ui:// widget template
 // and openai/fileParams) is left out: this server serves no resources. test/run.mjs compares this copy with the live
 // tools/list and fails when the two drift (reflex rule 11: a fact recorded in two places drifts).
@@ -346,7 +346,7 @@ const REMOTE_TOOLS = [
   {
     "name": "try_sample",
     "title": "Try a sample assessment (no key needed)",
-    "description": "Returns a stored fixRAgent assessment of a sample photo from fixRAgent's test set (an HVAC air handler and furnace), labelled SAMPLE, plus how to get a free key. Needs no key and no input, reads no photo and spends nothing. The result is a sample, not an assessment of anyone's own photo.",
+    "description": "Returns a stored fixRAgent assessment of a sample photo (a leaking gas water heater), labelled SAMPLE, with the photo and how to try your own. Needs no key and no input, reads no photo and spends nothing. The result is a sample, not an assessment of anyone's own photo.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -365,7 +365,7 @@ const REMOTE_TOOLS = [
         },
         "photo": {
           "type": "object",
-          "description": "What the sample photo shows, in words. The photo itself is not served."
+          "description": "The sample photo: url (a picture on fixragent.com) and described_as (what it shows, in words)."
         },
         "captured_utc": {
           "type": "string",
@@ -373,6 +373,10 @@ const REMOTE_TOOLS = [
         },
         "diagnosis_id": {
           "type": "string"
+        },
+        "share_url": {
+          "type": "string",
+          "description": "The sample as a page on fixragent.com, marked SAMPLE."
         },
         "engine_version": {
           "type": "string"
@@ -400,7 +404,7 @@ const REMOTE_TOOLS = [
         },
         "next_step": {
           "type": "string",
-          "description": "How to get a free key and assess your own photo."
+          "description": "How to try your own photo, and where a free key is."
         }
       },
       "required": [
@@ -421,7 +425,7 @@ const REMOTE_TOOLS = [
   {
     "name": "assess_property_photo",
     "title": "Assess a property maintenance photo",
-    "description": "Assesses a photo of something in a building — an appliance, a boiler, a pipe, a water heater, an electrical panel, a fitting, a leak, damage — and reports what it is, how urgent it is and which trade it needs. Returns the fixed contract: what the asset is, whether a fault is visible, one of four urgency words (EMERGENCY, TODAY, THIS WEEK, WHENEVER), which trade to call, a line to say to the resident, and how many independent reads agreed. One call reads the photo on fixragent.com and spends one request from the key's daily allowance. Sent with NO key, it reads the real photo up to 3 times per connection in a rolling 24 hours (a small free allowance, shared across every keyless caller up to a daily ceiling); past either limit it returns fixRAgent's stored sample result, labelled SAMPLE, and says how to get a free key with no such limit. It reads only a real photo: a written description is not a photo and is not assessed. With no photo, or a photo it cannot read, nothing is assessed and the reply gives a fixragent.com link where the person adds the photo and sees the full Triage Profile. An urgency, trade or finding that this call did not return is not fixRAgent's. Scope: photos of building assets and faults. It does not assess people, pets, injuries, rashes, medical or veterinary questions, vehicles, food, documents, screenshots or photos of screens. It is not an emergency service: a fire, a gas smell or hissing gas, a carbon-monoxide alarm sounding, water pouring onto live electrics or anyone hurt needs the local emergency number (911 in the US), not a photo assessment. It does not price repairs, book contractors or decide insurance claims; it routes the job, it does not quote or dispatch it.",
+    "description": "Assesses a photo of something in a building — an appliance, a boiler, a pipe, a water heater, an electrical panel, a fitting, a leak, damage — and reports what it is, how urgent it is and which trade it needs. Returns the fixed contract: what the asset is, whether a fault is visible, one of four urgency words (EMERGENCY, TODAY, THIS WEEK, WHENEVER), which trade to call, a line to say to the resident, and how many independent reads agreed. One call reads the photo on fixragent.com and spends one request from the key's daily allowance. Sent with NO key, it reads the real photo up to 3 times per connection in a rolling 24 hours (a small free allowance, shared across every keyless caller from a shared fair-use pool); past either limit it returns fixRAgent's stored sample result, labelled SAMPLE, and says how to get a free key with no such limit. It reads only a real photo: a written description is not a photo and is not assessed. With no photo, or a photo it cannot read, nothing is assessed and the reply gives a fixragent.com link where the person adds the photo and sees the full Triage Profile. An urgency, trade or finding that this call did not return is not fixRAgent's. Scope: photos of building assets and faults. It does not assess people, pets, injuries, rashes, medical or veterinary questions, vehicles, food, documents, screenshots or photos of screens. It is not an emergency service: a fire, a gas smell or hissing gas, a carbon-monoxide alarm sounding, water pouring onto live electrics or anyone hurt needs the local emergency number (911 in the US), not a photo assessment. It does not price repairs, book contractors or decide insurance claims; it routes the job, it does not quote or dispatch it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -486,7 +490,7 @@ const REMOTE_TOOLS = [
             "deep"
           ],
           "default": "fast",
-          "description": "fast reads the photo three times, deep five, and the reply reports how many agreed. deep is slower and spends more of the day's budget."
+          "description": "fast reads the photo three times, deep five, and the reply reports how many agreed. deep is slower and uses more of the day's capacity."
         }
       },
       "additionalProperties": false
@@ -540,6 +544,37 @@ const REMOTE_TOOLS = [
         "sample": {
           "type": "boolean",
           "description": "true = no key was sent: this is the stored SAMPLE, NOT an assessment of the photo you sent. Absent on a real assessment."
+        },
+        "next_steps": {
+          "type": "array",
+          "description": "Present only on a real assessment made with no key: two links to offer the person. \"I manage this building\" -> url puts this job in their maintenance queue (sign in or sign up, then it is a job; good 7 days); \"I live here\" -> url is the Triage Profile link to send to their building manager. Pass each url on exactly as given.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "send_manager"
+                ]
+              },
+              "choice": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "sub": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "text_line": {
+                "type": "string"
+              }
+            }
+          }
         },
         "not_assessed": {
           "type": "boolean",
@@ -657,6 +692,14 @@ const REMOTE_TOOLS = [
         },
         "core": {
           "type": "object"
+        },
+        "sample": {
+          "type": "boolean",
+          "description": "Present and true only when this is fixRAgent's stored SAMPLE, not an assessment of anyone's photo."
+        },
+        "label": {
+          "type": "string",
+          "description": "With sample: one sentence saying what this is."
         },
         "not_assessed": {
           "type": "boolean",
