@@ -38,7 +38,7 @@
           },
           "photo": {
             "type": "object",
-            "description": "What the sample photo shows, in words. The photo itself is not served."
+            "description": "The sample photo: url (a picture on fixragent.com) and described_as (what it shows, in words)."
           },
           "captured_utc": {
             "type": "string",
@@ -46,6 +46,10 @@
           },
           "diagnosis_id": {
             "type": "string"
+          },
+          "share_url": {
+            "type": "string",
+            "description": "The sample as a page on fixragent.com, marked SAMPLE."
           },
           "engine_version": {
             "type": "string"
@@ -73,7 +77,7 @@
           },
           "next_step": {
             "type": "string",
-            "description": "How to get a free key and assess your own photo."
+            "description": "How to try your own photo, and where a free key is."
           }
         },
         "required": [
@@ -159,7 +163,7 @@
               "deep"
             ],
             "default": "fast",
-            "description": "fast reads the photo three times, deep five, and the reply reports how many agreed. deep is slower and spends more of the day's budget."
+            "description": "fast reads the photo three times, deep five, and the reply reports how many agreed. deep is slower and uses more of the day's capacity."
           },
           "image_path": {
             "type": "string",
@@ -217,6 +221,37 @@
           "sample": {
             "type": "boolean",
             "description": "true = no key was sent: this is the stored SAMPLE, NOT an assessment of the photo you sent. Absent on a real assessment."
+          },
+          "next_steps": {
+            "type": "array",
+            "description": "Present only on a real assessment made with no key: two links to offer the person. \"I manage this building\" -> url puts this job in their maintenance queue (sign in or sign up, then it is a job; good 7 days); \"I live here\" -> url is the Triage Profile link to send to their building manager. Pass each url on exactly as given.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "keep",
+                    "send_manager"
+                  ]
+                },
+                "choice": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "sub": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "text_line": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "not_assessed": {
             "type": "boolean",
@@ -334,6 +369,14 @@
           },
           "core": {
             "type": "object"
+          },
+          "sample": {
+            "type": "boolean",
+            "description": "Present and true only when this is fixRAgent's stored SAMPLE, not an assessment of anyone's photo."
+          },
+          "label": {
+            "type": "string",
+            "description": "With sample: one sentence saying what this is."
           },
           "not_assessed": {
             "type": "boolean",
