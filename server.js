@@ -114,7 +114,7 @@ const TOOL = {
   description:
     'Send one photo of something in a building to fixragent.com and get the fixed JSON triage back: what it is, ' +
     'whether a fault is visible, one of four urgency words (EMERGENCY, TODAY, THIS WEEK, WHENEVER), which trade to ' +
-    'call, a line to say to the tenant, and how many reads agreed. Spends one request on the demo key (60 a day). ' +
+    'call, a line to say to the tenant, and how many reads agreed. Spends one of the key\'s requests (a free key: 10 a day, 30 in all). ' +
     'Returns a diagnosis_id, a share_url for the card, and a callback_url for reporting what actually happened. ' +
     'Give either image_path or image_base64, never both. image_path works only when the server was started with ' +
     'FIXRAGENT_IMAGE_DIR, and only for files inside that folder. JPEG, PNG or WebP, 1 KB to 3 MB; bytes that are not an image are refused.',
@@ -169,13 +169,18 @@ function describeFailure(status, body, headers) {
       return API_HOST + ' refused the key (401 ' + (code || 'demo_key_required') + '). Check the value in ' + KEY_ENV +
         '. Request a key at ' + SITE + '/docs#key.' + said;
     case 429:
-      if (code === 'demo_key_quota') return 'This demo key has used its 60 requests for today (429). The count resets at 00:00 UTC.' + inSecs + said;
+      // The API's own message names the key's real limit, so this sentence names none. A free key past its 30 in all gets
+      // no Retry-After: that count never resets.
+      if (code === 'demo_key_quota') return 'This key has used up its requests (429).' + (retry ? ' The count resets at 00:00 UTC.' + inSecs : '') + said;
+      if (code === 'key_burst_limited') return 'This key sent more requests in the last minute than its burst allowance (429).' + inSecs + said;
+      if (code === 'key_cap_reached') return 'This key has reached its assessment cap for the current window (429).' + inSecs + said;
       return 'Too many requests from this address (429). The limit is 20 an hour per address.' + inSecs + said;
     case 413:
       return 'That photo is larger than 3 MB after decoding (413). Send a smaller one.' + said;
     case 415:
       return 'That image format is refused (415): the API strips location metadata and could not clean this one. Send a JPEG, PNG or WebP.' + said;
     case 503:
+      if (code === 'engine_busy') return 'The photo engine is busy right now (503). Your photo is fine.' + inSecs + said;
       return 'The demo has used its compute budget for today (503). This is a limit on our side, not a problem with your photo. The budget resets at 00:00 UTC.' + inSecs + said;
     case 400:
       return API_HOST + ' could not use that request (400' + (code ? ' ' + code : '') + ').' + said;

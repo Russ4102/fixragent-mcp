@@ -78,7 +78,7 @@ function startStub() {
       } else if (key === 'quota-key') {
         // No captured 429 in the collection; message VERBATIM from api/triage.js ERRORS.demo_key_quota (line 148).
         fx = { status: 429, headers: { 'retry-after': '3600', 'content-type': 'application/json; charset=utf-8' },
-          body: { error: 'demo_key_quota', message: 'This demo key has used its 60 requests for today. The count resets at 00:00 UTC; the Retry-After header on this response says how many seconds that is.', retry_after_seconds: 3600, retry_after_basis: 'utc_day' } };
+          body: { error: 'demo_key_quota', message: 'This key has used its 10 requests for today. The count resets at 00:00 UTC; the Retry-After header on this response says how many seconds that is.', retry_after_seconds: 3600, retry_after_basis: 'utc_day' } };
       } else if (key === 'mockshape') {
         // The Postman mock's refusal of a body over 1 MB, VERBATIM (RECORD T2c/refute/mock-reply-fault02-2.1MB.json): `error` is an object.
         fx = { status: 400, headers: { 'content-type': 'application/json' }, body: { error: { name: 'badRequest', message: 'The request body sent by you exceeds the 1mb size limit.' } } };
@@ -345,7 +345,7 @@ async function stubCases() {
   await withSdk(Object.assign({ FIXRAGENT_API_KEY: 'quota-key' }, base), async (client) => {
     await client.listTools();
     const r = await call(client, { image_path: smallPhoto, mime_type: 'image/jpeg' });
-    ok(r.isError === true && /60 requests/.test(text(r)) && /Try again in 3600 seconds/.test(text(r)), 'RED C: quota → 429, "60 requests", Retry-After seconds', text(r));
+    ok(r.isError === true && /used up its requests \(429\)/.test(text(r)) && /its 10 requests for today/.test(text(r)) && !/60 requests/.test(text(r)) && /Try again in 3600 seconds/.test(text(r)), 'RED C: quota → 429, the API\'s own "10 requests", no hardcoded 60, Retry-After seconds', text(r));
   });
 
   // RED D — the fuse → 503 in plain words with the seconds

@@ -254,11 +254,11 @@ The agent can then say what the card would say: WHENEVER — healthy, cosmetic, 
 
 ## Limits (triage_photo)
 
-These are the guards of `/api/triage` (the older tool), in the order they are checked. The three remote tools have the limits described at the top of this README. When one stops you, the tool says which, in a sentence, with the seconds to wait taken from the `Retry-After` header.
+These are the guards of `/api/triage` (the older tool), in the order they are checked. The three remote tools have the limits described at the top of this README. When one stops you, the tool says which, in a sentence, with the seconds to wait taken from the `Retry-After` header when waiting helps (not for a missing or wrong key, or once a free key's 30 are used).
 
-- 20 requests an hour from one address.
-- 60 requests a day on the shared demo key.
-- A ceiling of twenty dollars a day on what the demo can spend on our side, counted per warm server. Past it the API answers 503 and spends nothing; the budget resets at 00:00 UTC.
+- 20 requests an hour from one address, for a call with no key of its own; a key is judged by the key.
+- A key's own allowance: a free key from https://fixragent.com/docs#key reads 10 a day, 30 in all. The day resets at 00:00 UTC; the 30 do not.
+- A daily ceiling on engine spend on our side. Past it the API answers 503 and spends nothing; it resets at 00:00 UTC.
 - Photos: at least 1 KB and at most 3 MB decoded. The photo travels base64 inside a JSON body and the platform caps the body at 4.5 MB, so 3 MB of photo is the ceiling.
 - A fast triage runs three reads; give it up to 60 seconds.
 - A deep read is five reads; give it up to 90 seconds.
@@ -273,7 +273,8 @@ Each failure has its own sentence.
 | the key holds a line break, a tab or a non-ASCII character | "The key in FIXRAGENT_API_KEY holds a character a request header cannot carry…" — nothing was sent |
 | the API refused the key (401) | "fixragent.com refused the key (401 demo_key_required). Check the value in FIXRAGENT_API_KEY…" and the API's own sentence |
 | too many from this address (429) | "Too many requests from this address (429)… Try again in N seconds" |
-| the key's day is used up (429) | "This demo key has used its 60 requests for today (429). The count resets at 00:00 UTC. Try again in N seconds" |
+| the key's allowance is used up (429) | "This key has used up its requests (429). The count resets at 00:00 UTC. Try again in N seconds", then the API's own sentence with the key's real limit; when it says a free key's 30 in all are used there is no wait, because that count does not reset |
+| the key's per-minute allowance is passed (429) | "This key sent more requests in the last minute than its burst allowance (429). Try again in N seconds" |
 | `image_path` given but `FIXRAGENT_IMAGE_DIR` is not set | "image_path is switched off on this server, so no file was read and nothing was sent…" |
 | `image_path` outside the folder, or a symlink leading out of it | "image_path must name a file inside the folder in FIXRAGENT_IMAGE_DIR…" — nothing was read or sent |
 | the bytes are not an image (by their first bytes) | "That is not a photo: its first bytes are not a JPEG, PNG, WebP, GIF or HEIC image. Nothing was sent." |
