@@ -273,7 +273,7 @@ Each failure has its own sentence.
 | the key holds a line break, a tab or a non-ASCII character | "The key in FIXRAGENT_API_KEY holds a character a request header cannot carry…" — nothing was sent |
 | the API refused the key (401) | "fixragent.com refused the key (401 demo_key_required). Check the value in FIXRAGENT_API_KEY…" and the API's own sentence |
 | too many from this address (429) | "Too many requests from this address (429)… Try again in N seconds" |
-| the key's allowance is used up (429) | "This key has used up its requests (429). The count resets at 00:00 UTC. Try again in N seconds", then the API's own sentence with the key's real limit; a free key past its 30 in all gets no wait, because that count does not reset |
+| the key's allowance is used up (429) | "This key has used up its requests (429). The count resets at 00:00 UTC. Try again in N seconds", then the API's own sentence with the key's real limit; when it says a free key's 30 in all are used there is no wait, because that count does not reset |
 | the key's per-minute allowance is passed (429) | "This key sent more requests in the last minute than its burst allowance (429). Try again in N seconds" |
 | `image_path` given but `FIXRAGENT_IMAGE_DIR` is not set | "image_path is switched off on this server, so no file was read and nothing was sent…" |
 | `image_path` outside the folder, or a symlink leading out of it | "image_path must name a file inside the folder in FIXRAGENT_IMAGE_DIR…" — nothing was read or sent |
