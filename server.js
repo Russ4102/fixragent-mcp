@@ -343,7 +343,7 @@ async function triagePhoto(args) {
 function toolError(msg) { return { content: [{ type: 'text', text: msg }], isError: true }; }
 
 // ── the three tools of https://fixragent.com/mcp ──────────────────────────────
-// A static copy of the remote's tools/list (17 Oct 2026 after fixr #831; updated 21 Dec 2026 with fixr #1724 and 28 Dec 2026 with #1971, remote serverInfo version 1.0.1): name, title,
+// A static copy of the remote's tools/list (17 Oct 2026 after fixr #831; updated 21 Dec 2026 with fixr #1724 and 28 Dec 2026 with #1971 and also_needs, remote serverInfo version 1.0.1): name, title,
 // description, inputSchema, outputSchema and annotations, verbatim. The remote's _meta (its ui:// widget template
 // and openai/fileParams) is left out: this server serves no resources. test/run.mjs compares this copy with the live
 // tools/list and fails when the two drift (reflex rule 11: a fact recorded in two places drifts).
