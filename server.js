@@ -173,12 +173,14 @@ function describeFailure(status, body, headers) {
       // no Retry-After: that count never resets.
       if (code === 'demo_key_quota') return 'This key has used up its requests (429).' + (retry ? ' The count resets at 00:00 UTC.' + inSecs : '') + said;
       if (code === 'key_burst_limited') return 'This key sent more requests in the last minute than its burst allowance (429).' + inSecs + said;
+      if (code === 'key_cap_reached') return 'This key has reached its assessment cap for the current window (429).' + inSecs + said;
       return 'Too many requests from this address (429). The limit is 20 an hour per address.' + inSecs + said;
     case 413:
       return 'That photo is larger than 3 MB after decoding (413). Send a smaller one.' + said;
     case 415:
       return 'That image format is refused (415): the API strips location metadata and could not clean this one. Send a JPEG, PNG or WebP.' + said;
     case 503:
+      if (code === 'engine_busy') return 'The photo engine is busy right now (503). Your photo is fine.' + inSecs + said;
       return 'The demo has used its compute budget for today (503). This is a limit on our side, not a problem with your photo. The budget resets at 00:00 UTC.' + inSecs + said;
     case 400:
       return API_HOST + ' could not use that request (400' + (code ? ' ' + code : '') + ').' + said;

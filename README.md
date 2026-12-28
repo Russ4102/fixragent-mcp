@@ -254,7 +254,7 @@ The agent can then say what the card would say: WHENEVER — healthy, cosmetic, 
 
 ## Limits (triage_photo)
 
-These are the guards of `/api/triage` (the older tool), in the order they are checked. The three remote tools have the limits described at the top of this README. When one stops you, the tool says which, in a sentence, with the seconds to wait taken from the `Retry-After` header when waiting helps (not for a missing or wrong key, or a free key past its 30).
+These are the guards of `/api/triage` (the older tool), in the order they are checked. The three remote tools have the limits described at the top of this README. When one stops you, the tool says which, in a sentence, with the seconds to wait taken from the `Retry-After` header when waiting helps (not for a missing or wrong key, or once a free key's 30 are used).
 
 - 20 requests an hour from one address, for a call with no key of its own; a key is judged by the key.
 - A key's own allowance: a free key from https://fixragent.com/docs#key reads 10 a day, 30 in all. The day resets at 00:00 UTC; the 30 do not.
