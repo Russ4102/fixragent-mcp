@@ -343,7 +343,7 @@ async function triagePhoto(args) {
 function toolError(msg) { return { content: [{ type: 'text', text: msg }], isError: true }; }
 
 // ── the three tools of https://fixragent.com/mcp ──────────────────────────────
-// A static copy of the remote's tools/list (17 Oct 2026 after fixr #831; updated 21 Dec 2026 with fixr #1724, remote serverInfo version 1.0.1): name, title,
+// A static copy of the remote's tools/list (17 Oct 2026 after fixr #831; updated 21 Dec 2026 with fixr #1724 and 28 Dec 2026 with #1971, remote serverInfo version 1.0.1): name, title,
 // description, inputSchema, outputSchema and annotations, verbatim. The remote's _meta (its ui:// widget template
 // and openai/fileParams) is left out: this server serves no resources. test/run.mjs compares this copy with the live
 // tools/list and fails when the two drift (reflex rule 11: a fact recorded in two places drifts).
@@ -430,7 +430,7 @@ const REMOTE_TOOLS = [
   {
     "name": "assess_property_photo",
     "title": "Assess a property maintenance photo",
-    "description": "Assesses a photo of something in a building — an appliance, a boiler, a pipe, a water heater, an electrical panel, a fitting, a leak, damage — and reports what it is, how urgent it is and which trade it needs. Returns the fixed contract: what the asset is, whether a fault is visible, one of four urgency words (EMERGENCY, TODAY, THIS WEEK, WHENEVER), which trade to call, a line to say to the resident, and how many independent reads agreed. One call reads the photo on fixragent.com and spends one request from the key's daily allowance. Sent with NO key, it reads the real photo up to 3 times per connection in a rolling 24 hours (a small free allowance, shared across every keyless caller from a shared fair-use pool); past either limit it returns fixRAgent's stored sample result, labelled SAMPLE, and says how to get a free key with no such limit. It reads only a real photo: a written description is not a photo and is not assessed. With no photo, or a photo it cannot read, nothing is assessed and the reply gives a fixragent.com link where the person adds the photo and sees the full Triage Profile. An urgency, trade or finding that this call did not return is not fixRAgent's. Scope: photos of building assets and faults. It does not assess people, pets, injuries, rashes, medical or veterinary questions, vehicles, food, documents, screenshots or photos of screens. It is not an emergency service: a fire, a gas smell or hissing gas, a carbon-monoxide alarm sounding, water pouring onto live electrics or anyone hurt needs the local emergency number (911 in the US), not a photo assessment. It does not price repairs, book contractors or decide insurance claims; it routes the job, it does not quote or dispatch it.",
+    "description": "Assesses a photo of something in a building — an appliance, a boiler, a pipe, a water heater, an electrical panel, a fitting, a leak, damage — and reports what it is, how urgent it is and which trade it needs. Returns the fixed contract: what the asset is, whether a fault is visible, one of four urgency words (EMERGENCY, TODAY, THIS WEEK, WHENEVER), which trade to call, a line to say to the resident, and how many independent reads agreed. One call reads the photo on fixragent.com and spends one request from the key's daily allowance. Sent with NO key, it reads the real photo up to 3 times per connection in a rolling 24 hours (a small free allowance, shared across every keyless caller from a shared fair-use pool); past either limit it returns fixRAgent's stored sample result, labelled SAMPLE, and says how to get a free key (10 photos a day, 30 in all). It reads only a real photo: a written description is not a photo and is not assessed. With no photo, or a photo it cannot read, nothing is assessed and the reply gives a fixragent.com link where the person adds the photo and sees the full Triage Profile. An urgency, trade or finding that this call did not return is not fixRAgent's. Scope: photos of building assets and faults. It does not assess people, pets, injuries, rashes, medical or veterinary questions, vehicles, food, documents, screenshots or photos of screens. It is not an emergency service: a fire, a gas smell or hissing gas, a carbon-monoxide alarm sounding, water pouring onto live electrics or anyone hurt needs the local emergency number (911 in the US), not a photo assessment. It does not price repairs, book contractors or decide insurance claims; it routes the job, it does not quote or dispatch it.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -529,6 +529,14 @@ const REMOTE_TOOLS = [
           "type": "object",
           "description": "The fixed contract: asset, fault, tier, trade_required, resident_explanation and the rest."
         },
+        "also_needs": {
+          "type": "string",
+          "enum": [
+            "Plumber",
+            "Roofer or plumber"
+          ],
+          "description": "Present only when a second trade is needed: core.trade_required is the electrician, and also_needs comes too: 'Plumber' for the leak or the water, or 'Roofer or plumber' (a soaked ceiling dripping over a light) to find and stop the leak once power is safe. Say both."
+        },
         "agreement": {
           "anyOf": [
             {
@@ -622,7 +630,7 @@ const REMOTE_TOOLS = [
   {
     "name": "get_triage_profile",
     "title": "Read back a saved triage profile",
-    "description": "Returns a saved fixRAgent assessment by its diagnosis_id (from an assessment, the last part of a fixragent.com/c/<id> link, or the h- code that comes with a fixragent.com photo link once the photo has been added there; with no photo added yet, it reports that there is no result). Read only: it never re-reads the photo, never calls the model and spends nothing from the daily allowance. It takes one id and returns one assessment with no contact details of any kind, the same assessment anyone with its fixragent.com/c/ link can open. It needs no key; if a key is sent, it must be a valid one. Reads are limited to 20 an hour per address, shared with assessments.",
+    "description": "Returns a saved fixRAgent assessment by its diagnosis_id (from an assessment, the last part of a fixragent.com/c/<id> link, or the h- code that comes with a fixragent.com photo link once the photo has been added there; with no photo added yet, it reports that there is no result). Read only: it never re-reads the photo, never calls the model and spends nothing from the daily allowance. It takes one id and returns one assessment with no contact details of any kind, the same assessment anyone with its fixragent.com/c/ link can open. It needs no key; if a key is sent, it must be a valid one. Reads are limited to 20 an hour per address, shared with assessments made without a key.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -697,6 +705,14 @@ const REMOTE_TOOLS = [
         },
         "core": {
           "type": "object"
+        },
+        "also_needs": {
+          "type": "string",
+          "enum": [
+            "Plumber",
+            "Roofer or plumber"
+          ],
+          "description": "Present only when a second trade is needed: core.trade_required is the electrician, and also_needs comes too: 'Plumber' for the leak or the water, or 'Roofer or plumber' (a soaked ceiling dripping over a light) to find and stop the leak once power is safe. Say both."
         },
         "sample": {
           "type": "boolean",
